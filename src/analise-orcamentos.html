@@ -6,8 +6,14 @@
     <title>Funil e Conversão de Orçamentos - AcrillService</title>
 
     <script>
-        const savedTheme = localStorage.getItem('theme') || 'light';
+        function obterTemaCookie() {
+            const cookie = document.cookie.split('; ').find(row => row.startsWith('app_theme='));
+            return cookie ? cookie.split('=')[1] : 'light';
+        }
+
+        const savedTheme = obterTemaCookie();
         document.documentElement.setAttribute('data-theme', savedTheme);
+        document.documentElement.setAttribute('data-bs-theme', savedTheme);
     </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">

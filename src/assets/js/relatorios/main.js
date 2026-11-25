@@ -13,13 +13,14 @@ import {
 
 let formatoSelecionado = "pdf";
 
-const REDIRECT_URL = "http://localhost:5500/login.html";
+const AUTH_BASE_URL = "http://localhost:5500/auth-service-interface";
+const LOGIN_URL = `${AUTH_BASE_URL}/login.html`;
+const FORBIDDEN_URL = `${AUTH_BASE_URL}/403-Forbidden.html`;
 
 document.addEventListener("DOMContentLoaded", async () => {
+    if (!verificarAcessoAdmin()) return;
+
     inicializarTema();
-
-    if (!verificarSessaoValida()) return;
-
     preencherPerfilSidebar();
 
     const templateAtual = document.body.dataset.analise;
@@ -28,7 +29,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.cookie = "jwt_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
         localStorage.removeItem("token");
         sessionStorage.clear();
-        window.location.replace(REDIRECT_URL);
+        window.location.replace(LOGIN_URL);
     });
 
     if (templateAtual) {
@@ -149,27 +150,41 @@ async function carregarDados(templateId) {
     }
 }
 
-function verificarSessaoValida() {
+function verificarAcessoAdmin() {
     const cookie = document.cookie.split("; ").find(row => row.startsWith("jwt_token="));
     if (!cookie) {
-        window.location.replace(REDIRECT_URL);
+        window.location.replace(LOGIN_URL);
         return false;
     }
 
     try {
         const token = cookie.split("=")[1];
         const payload = JSON.parse(atob(token.split(".")[1]));
-        const agoraEmSegundos = Math.floor(Date.now() / 1000);
 
+        const agoraEmSegundos = Math.floor(Date.now() / 1000);
         if (payload.exp && payload.exp < agoraEmSegundos) {
             document.cookie = "jwt_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
-            window.location.replace(REDIRECT_URL);
+            window.location.replace(LOGIN_URL);
             return false;
         }
+
+        const roles = Array.isArray(payload.roles) ? payload.roles : [];
+        const isAdmin = roles.some(r => {
+            const roleName = (typeof r === "object" ? (r.name ?? r.authority) : String(r))
+                .replace(/^ROLE_/i, "")
+                .toUpperCase();
+            return roleName === "ADMIN" || roleName === "SYSADMIN";
+        });
+
+        if (!isAdmin) {
+            window.location.replace(FORBIDDEN_URL);
+            return false;
+        }
+
         return true;
-    } catch {
+    } catch (e) {
         document.cookie = "jwt_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
-        window.location.replace(REDIRECT_URL);
+        window.location.replace(LOGIN_URL);
         return false;
     }
 }

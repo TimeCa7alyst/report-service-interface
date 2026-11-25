@@ -1,5 +1,7 @@
 const API_BASE_URL = "http://localhost:8082/api/relatorios/analises";
-const LOGIN_URL = "http://localhost:5500/login.html";
+const AUTH_BASE_URL = "http://localhost:5500/auth-service-interface";
+const LOGIN_URL = `${AUTH_BASE_URL}/login.html`;
+const FORBIDDEN_URL = `${AUTH_BASE_URL}/403-Forbidden.html`;
 
 function getAuthToken() {
     const cookies = document.cookie.split("; ");
@@ -28,10 +30,11 @@ function construirQueryString(params = {}) {
 
 async function tratarRespostaJson(response) {
     if (response.status === 401) {
-        // window.location.replace(LOGIN_URL);
+        window.location.replace(LOGIN_URL);
         throw new Error("Sessão expirada. Faça login novamente.");
     }
     if (response.status === 403) {
+        window.location.replace(FORBIDDEN_URL);
         throw new Error("Você não tem permissão para acessar este relatório.");
     }
     if (!response.ok) {
@@ -63,6 +66,10 @@ export async function baixarArquivoAnalise(templateId, formato, filtros = {}) {
     if (response.status === 401) {
         window.location.replace(LOGIN_URL);
         throw new Error("Sessão expirada. Faça login novamente.");
+    }
+    if (response.status === 403) {
+        window.location.replace(FORBIDDEN_URL);
+        throw new Error("Você não tem permissão para exportar este relatório.");
     }
     if (!response.ok) {
         throw new Error(`Erro ao exportar arquivo ${formato.toUpperCase()}.`);
