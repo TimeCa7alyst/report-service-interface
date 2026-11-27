@@ -13,7 +13,7 @@ import {
 
 let formatoSelecionado = "pdf";
 
-const AUTH_BASE_URL = "http://localhost:5500/auth-service-interface";
+const AUTH_BASE_URL = "http://localhost:5500";
 const LOGIN_URL = `${AUTH_BASE_URL}/login.html`;
 const FORBIDDEN_URL = `${AUTH_BASE_URL}/403-Forbidden.html`;
 

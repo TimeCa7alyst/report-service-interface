@@ -1,5 +1,5 @@
 const API_BASE_URL = "http://localhost:8082/api/relatorios/analises";
-const AUTH_BASE_URL = "http://localhost:5500/auth-service-interface";
+const AUTH_BASE_URL = "http://localhost:5500";
 const LOGIN_URL = `${AUTH_BASE_URL}/login.html`;
 const FORBIDDEN_URL = `${AUTH_BASE_URL}/403-Forbidden.html`;
 
@@ -13,7 +13,7 @@ function getAuthHeaders() {
     const token = getAuthToken();
     return {
         "Content-Type": "application/json",
-        ...(token && { "Authorization": `Bearer ${token}` })
+        ...(token && { "Authorization": `jwt_token=${token}` })
     };
 }
 
@@ -28,9 +28,14 @@ function construirQueryString(params = {}) {
     return qs ? `?${qs}` : "";
 }
 
+function redirecionarParaLogin() {
+    document.cookie = "jwt_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;";
+    window.location.replace(LOGIN_URL);
+}
+
 async function tratarRespostaJson(response) {
     if (response.status === 401) {
-        window.location.replace(LOGIN_URL);
+        redirecionarParaLogin();
         throw new Error("Sessão expirada. Faça login novamente.");
     }
     if (response.status === 403) {
@@ -47,6 +52,7 @@ export async function buscarDadosAnalise(templateId, filtros = {}) {
     const qs = construirQueryString(filtros);
     const response = await fetch(`${API_BASE_URL}/${templateId}${qs}`, {
         method: "GET",
+        credentials: "include",
         headers: getAuthHeaders()
     });
     return tratarRespostaJson(response);
@@ -58,13 +64,14 @@ export async function baixarArquivoAnalise(templateId, formato, filtros = {}) {
 
     const response = await fetch(`${API_BASE_URL}/${templateId}/exportar/${formato}${qs}`, {
         method: "GET",
+        credentials: "include",
         headers: {
-            ...(token && { "Authorization": `Bearer ${token}` })
+            ...(token && { "Authorization": `jwt_token=${token}` })
         }
     });
 
     if (response.status === 401) {
-        window.location.replace(LOGIN_URL);
+        redirecionarParaLogin();
         throw new Error("Sessão expirada. Faça login novamente.");
     }
     if (response.status === 403) {
